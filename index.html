@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030408">
+<meta name="description" content="Bir yıl daha — küçük bir ışıkla başlayan kış gecesi.">
+<title>bir yıl daha</title>
+<style>
+:root{color-scheme:dark;--gold:#ead0a0;--ice:#e2efff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030408;overscroll-behavior:none}
+body{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#fff}
+#stage{position:fixed;inset:0;overflow:hidden;background:#030408;isolation:isolate;touch-action:manipulation}
+#film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:none;background:#030408}
+#stage.playing #film{display:block}
+#shade{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,.34) 100%)}
+#intro{position:absolute;inset:0;display:grid;place-items:center;z-index:2;cursor:pointer;background:radial-gradient(ellipse at 50% 48%,#111827 0%,#070a12 48%,#020307 100%);transition:opacity 1s}
+#intro.hide{opacity:0;pointer-events:none}
+#crystal{position:absolute;left:50%;top:43%;width:min(32vw,160px);height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 0 18px rgba(255,210,149,.55));animation:float 3.8s ease-in-out infinite}
+#crystal-glow{position:absolute;left:50%;top:43%;width:240px;height:240px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,229,188,.19),rgba(255,190,125,.055) 28%,transparent 68%);animation:glow 2.8s ease-in-out infinite alternate}
+#intro-label{position:absolute;left:0;right:0;top:66%;text-align:center;color:rgba(236,231,225,.7);font:10px/1.5 system-ui,sans-serif;letter-spacing:.27em;text-transform:uppercase}
+@keyframes float{0%,100%{margin-top:-4px;transform:translate(-50%,-50%) rotate(-2deg)}50%{margin-top:7px;transform:translate(-50%,-50%) rotate(2deg)}}
+@keyframes glow{to{opacity:.55;transform:translate(-50%,-50%) scale(1.17)}}
+#answers{position:absolute;inset:0;z-index:3;display:none;pointer-events:none}
+#answers.show{display:block}
+.hit{position:absolute;top:66%;transform:translate(-50%,-50%);width:10.5%;height:10%;border:1px solid transparent;border-radius:999px;background:transparent;color:transparent;font-size:0;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.hit:focus-visible{outline:2px solid rgba(255,232,194,.9);outline-offset:5px}
+#hit-yes{left:44.5%}
+#hit-no{left:56.8%}
+#restart{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,240,215,.22);background:rgba(5,7,12,.32);color:rgba(255,244,224,.85);font:22px Georgia;opacity:0;pointer-events:none;backdrop-filter:blur(8px);transition:opacity .4s}
+#stage.playing #restart{opacity:.55;pointer-events:auto}
+#replay{position:absolute;left:50%;bottom:max(25px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:12px 22px;border:1px solid rgba(236,211,172,.58);border-radius:99px;background:rgba(8,11,17,.72);color:#f7e7cc;font:10px system-ui,sans-serif;letter-spacing:.2em;opacity:0;pointer-events:none;white-space:nowrap;backdrop-filter:blur(10px);transition:opacity .6s}
+#replay.show{opacity:1;pointer-events:auto}
+#no-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;display:none;pointer-events:none}
+#no-canvas.show{display:block}
+#status{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;text-align:center;font:10px system-ui,sans-serif;letter-spacing:.08em;color:rgba(255,241,220,.0);pointer-events:none}
+@media(max-width:700px){
+ .hit{top:66%;width:34%;height:12%}
+ #hit-yes{left:29%}
+ #hit-no{left:76%}
+ #crystal{width:min(42vw,170px)}
+ #intro-label{top:66%}
+}
+@media(prefers-reduced-motion:reduce){#crystal,#crystal-glow{animation:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Bir yıl daha — interaktif kış gecesi">
+  <video id="film" playsinline webkit-playsinline preload="auto" muted disablepictureinpicture>
+    <source id="film-source" src="assets/winter-desktop.mp4" type="video/mp4">
+  </video>
+  <div id="shade"></div>
+
+  <div id="intro" role="button" tabindex="0" aria-label="Kış gecesini başlatmak için dokun">
+    <div id="crystal-glow"></div>
+    <svg id="crystal" viewBox="0 0 180 180" aria-hidden="true">
+      <defs>
+        <linearGradient id="iceLine" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff9ed"/><stop offset=".46" stop-color="#d9e9ff"/><stop offset="1" stop-color="#a6b8d4"/>
+        </linearGradient>
+        <radialGradient id="iceCore"><stop stop-color="#fff7e7"/><stop offset=".3" stop-color="#e9d0a3"/><stop offset="1" stop-color="#b3c9e7" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="90" cy="90" r="46" fill="url(#iceCore)" opacity=".75"/>
+      <g fill="none" stroke="url(#iceLine)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M90 14V166M24 52L156 128M24 128L156 52"/>
+        <path d="M90 14L79 29M90 14L101 29M90 166L79 151M90 166L101 151"/>
+        <path d="M24 52L43 53M24 52L34 69M156 128L137 127M156 128L146 111"/>
+        <path d="M24 128L43 127M24 128L34 111M156 52L137 53M156 52L146 69"/>
+        <path d="M90 36L78 50M90 36L102 50M90 144L78 130M90 144L102 130"/>
+        <path d="M48 66L67 67M48 66L57 82M132 114L113 113M132 114L123 98"/>
+        <path d="M48 114L67 113M48 114L57 98M132 66L113 67M132 66L123 82"/>
+      </g>
+      <circle cx="90" cy="90" r="4" fill="#fff4dd"/>
+    </svg>
+    <div id="intro-label">dokun · ışığı uyandır</div>
+  </div>
+
+  <!-- The video itself contains the original question artwork; these invisible hit areas make its two choices interactive. -->
+  <div id="answers" aria-label="Yanıt seçimi">
+    <button id="hit-yes" class="hit" type="button" aria-label="Evet">Evet</button>
+    <button id="hit-no" class="hit" type="button" aria-label="Hayır">Hayır</button>
+  </div>
+
+  <canvas id="no-canvas"></canvas>
+  <button id="restart" type="button" aria-label="Başa dön">↶</button>
+  <button id="replay" type="button">YENİDEN İZLE</button>
+  <div id="status" aria-live="polite"></div>
+</main>
+<script>
+(()=> {
+  "use strict";
+  const stage=document.getElementById("stage");
+  const video=document.getElementById("film");
+  const source=document.getElementById("film-source");
+  const intro=document.getElementById("intro");
+  const answers=document.getElementById("answers");
+  const replay=document.getElementById("replay");
+  const noCanvas=document.getElementById("no-canvas");
+  const nctx=noCanvas.getContext("2d");
+  const PAUSE_AT=28.45;
+  let state="idle", noStarted=0, noParticles=[], raf=0, videoReady=false;
+
+  function chooseVideo(){
+    const mobile=matchMedia("(max-width: 700px)").matches;
+    const next=mobile?"assets/winter-mobile.mp4":"assets/winter-desktop.mp4";
+    if(source.getAttribute("src")!==next){
+      source.setAttribute("src",next);
+      video.load();
+    }
+  }
+  chooseVideo();
+  window.addEventListener("resize",()=>{
+    const wasPlaying=!video.paused;
+    const current=video.currentTime||0;
+    const mobile=matchMedia("(max-width: 700px)").matches;
+    const next=mobile?"assets/winter-mobile.mp4":"assets/winter-desktop.mp4";
+    if(source.getAttribute("src")!==next){
+      source.setAttribute("src",next);
+      video.load();
+      video.addEventListener("loadedmetadata",function once(){
+        video.removeEventListener("loadedmetadata",once);
+        if(state!=="idle"){video.currentTime=Math.min(current,video.duration||current);if(wasPlaying)video.play().catch(()=>{});}
+      });
+    }
+  });
+
+  function showIntro(){
+    state="idle";video.pause();video.currentTime=0;
+    stage.classList.remove("playing");
+    intro.classList.remove("hide");
+    answers.classList.remove("show");
+    replay.classList.remove("show");
+    noCanvas.classList.remove("show");
+    cancelAnimationFrame(raf);
+  }
+
+  async function startIntro(){
+    if(state!=="idle")return;
+    state="intro";
+    intro.classList.add("hide");
+    stage.classList.add("playing");
+    answers.classList.remove("show");
+    replay.classList.remove("show");
+    video.currentTime=0;
+    try{await video.play();}catch(err){
+      state="idle";intro.classList.remove("hide");
+      document.getElementById("status").textContent="Video başlatılamadı. Ekrana yeniden dokun.";
+    }
+  }
+
+  function chooseYes(){
+    if(state!=="question")return;
+    state="yes";
+    answers.classList.remove("show");
+    // The supplied recording already contains the "yes" transition immediately after the question.
+    video.play().catch(()=>{});
+  }
+
+  function chooseNo(){
+    if(state!=="question")return;
+    state="no";
+    answers.classList.remove("show");
+    video.pause();
+    beginNoAnimation();
+  }
+
+  function beginNoAnimation(){
+    const w=window.innerWidth,h=window.innerHeight,d=Math.min(devicePixelRatio||1,2);
+    noCanvas.width=Math.round(w*d);noCanvas.height=Math.round(h*d);
+    noCanvas.style.width=w+"px";noCanvas.style.height=h+"px";
+    nctx.setTransform(d,0,0,d,0,0);
+    const phrases=["bir","yıl","daha","belki","yeniden"];
+    noParticles=Array.from({length:90},(_,i)=>({
+      text:phrases[i%phrases.length],
+      x:w*.18+Math.random()*w*.64,
+      y:h*.3+Math.random()*h*.35,
+      vx:(Math.random()-.5)*1.2,
+      vy:.35+Math.random()*1.7,
+      rot:(Math.random()-.5)*.5,
+      vr:(Math.random()-.5)*.015,
+      size:12+Math.random()*12,
+      alpha:.45+Math.random()*.5
+    }));
+    noStarted=performance.now();
+    noCanvas.classList.add("show");
+    drawNo();
+  }
+
+  function drawNo(){
+    if(state!=="no")return;
+    const now=performance.now(),elapsed=now-noStarted,w=innerWidth,h=innerHeight;
+    nctx.clearRect(0,0,w,h);
+    nctx.fillStyle="rgba(2,4,8,.15)";
+    nctx.fillRect(0,0,w,h);
+    noParticles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.alpha*=.998;
+      nctx.save();nctx.translate(p.x,p.y);nctx.rotate(p.rot);
+      nctx.globalAlpha=Math.max(0,p.alpha);
+      nctx.fillStyle="#e6d4b3";nctx.shadowColor="#e9c98d";nctx.shadowBlur=12;
+      nctx.font=`italic ${p.size}px Georgia,serif`;
+      nctx.textAlign="center";nctx.fillText(p.text,0,0);nctx.restore();
+      if(p.y>h+20){p.y=-20;p.x=Math.random()*w;}
+    });
+    if(elapsed>3300){noCanvas.classList.remove("show");state="idle";startIntro();return;}
+    raf=requestAnimationFrame(drawNo);
+  }
+
+  video.addEventListener("timeupdate",()=>{
+    if(state==="intro"&&video.currentTime>=PAUSE_AT){
+      video.pause();video.currentTime=PAUSE_AT;
+      state="question";answers.classList.add("show");
+    }
+  });
+  video.addEventListener("ended",()=>{
+    if(state==="yes"){state="done";replay.classList.add("show");}
+  });
+  video.addEventListener("error",()=>{
+    document.getElementById("status").textContent="Video dosyası bulunamadı. index.html ile assets klasörünün birlikte yüklendiğini kontrol et.";
+  });
+
+  intro.addEventListener("click",startIntro);
+  intro.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();startIntro();}});
+  document.getElementById("hit-yes").addEventListener("click",chooseYes);
+  document.getElementById("hit-no").addEventListener("click",chooseNo);
+  document.getElementById("restart").addEventListener("click",showIntro);
+  replay.addEventListener("click",showIntro);
+
+  video.addEventListener("loadeddata",()=>{videoReady=true;});
+})();
+</script>
+</body>
+</html>
